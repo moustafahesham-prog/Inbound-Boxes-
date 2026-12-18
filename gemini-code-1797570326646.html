@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jumia — Inbound Rejections Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"]
+          },
+          colors: {
+            jumia: {
+              orange: "#F68B1E",
+              orangeDark: "#D9730D",
+              orangeLight: "#FFF4E8",
+              charcoal: "#1F242D",
+              slate: "#4B5563",
+              muted: "#6B7280",
+              surface: "#F8F9FB",
+              card: "#FFFFFF",
+              border: "#E5E7EB"
+            }
+          },
+          boxShadow: {
+            soft: "0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03)",
+            card: "0 4px 14px rgba(15, 23, 42, 0.05)",
+            modal: "0 20px 45px rgba(15, 23, 42, 0.16)"
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --jumia-orange: #F68B1E;
+      --jumia-orange-dark: #D9730D;
+      --jumia-orange-light: #FFF4E8;
+      --jumia-charcoal: #1F242D;
+      --jumia-surface: #F8F9FB;
+      --jumia-card: #FFFFFF;
+      --jumia-border: #E5E7EB;
+    }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--jumia-surface);
+      color: var(--jumia-charcoal);
+      margin: 0;
+      padding: 0;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    .bg-jumia-surface { background-color: var(--jumia-surface); }
+    .bg-jumia-card { background-color: var(--jumia-card); }
+    .bg-jumia-orange { background-color: var(--jumia-orange); }
+    .bg-jumia-orangeDark { background-color: var(--jumia-orange-dark); }
+    .bg-jumia-orangeLight { background-color: var(--jumia-orange-light); }
+    .bg-jumia-charcoal { background-color: var(--jumia-charcoal); }
+    .text-jumia-orange { color: var(--jumia-orange); }
+    .text-jumia-orangeDark { color: var(--jumia-orange-dark); }
+    .text-jumia-charcoal { color: var(--jumia-charcoal); }
+    .border-jumia-border { border-color: var(--jumia-border); }
+    .shadow-soft { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03); }
+    .shadow-card { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05); }
+    .shadow-modal { box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16); }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+    }
+  </style>
+</head>
+<body class="bg-jumia-surface text-jumia-charcoal antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-jumia-card border-b border-jumia-border sticky top-0 z-30 shadow-soft no-print">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2 bg-jumia-orange text-white font-extrabold tracking-tight px-3 py-1.5 rounded-xl shadow-soft select-none">
+            <span class="text-base leading-none">JUMIA</span>
+            <span class="text-[10px] uppercase bg-white/20 px-1.5 py-0.5 rounded font-bold">OPS</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-bold text-jumia-charcoal tracking-tight">Inbound Rejections Dashboard</h1>
+              <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                Sample / Local
+              </span>
+            </div>
+            <p class="text-xs text-gray-500">Outer Box Ledger · SKU Breakdown · Pending &amp; Picked Workflow · Retail &amp; Marketplace</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="signedInUserChip" class="hidden items-center gap-2 bg-gray-50 border border-jumia-border px-3 py-1.5 rounded-xl text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="signedInEmailText" class="font-semibold text-gray-800"></span>
+            <span id="signedInRoleBadge" class="px-2 py-0.5 rounded-md bg-jumia-orangeLight text-jumia-orangeDark font-bold"></span>
+            <button type="button" onclick="handleSignOut()" class="text-gray-500 hover:text-red-600 font-semibold ml-1 cursor-pointer">Sign Out</button>
+          </div>
+          <button id="headerSignInBtn" type="button" onclick="openSignInModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-jumia-charcoal text-white hover:bg-gray-800 transition cursor-pointer">Sign In (@jumia.com)</button>
+          <button id="addBoxHeaderBtn" type="button" onclick="openAddBoxModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-jumia-orange text-white hover:bg-jumia-orangeDark transition shadow-soft cursor-pointer">+ Add Rejected Box</button>
+          <button type="button" onclick="openGasModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-jumia-border hover:bg-gray-50 transition cursor-pointer">GAS Bridge</button>
+          <button type="button" onclick="openAccessModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-jumia-border hover:bg-gray-50 transition cursor-pointer">Access Control</button>
+          <button type="button" onclick="openSchemaModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-jumia-border hover:bg-gray-50 transition cursor-pointer">Sheet Schema</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification Banner -->
+  <div id="bannerContainer" class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3 hidden no-print">
+    <div id="statusBanner" class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium bg-blue-50 text-blue-900 border-blue-200">
+      <span id="statusBannerText"></span>
+      <button type="button" onclick="hideBanner()" class="text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Auth Gate -->
+  <section id="authGateView" class="flex-1 flex items-center justify-center px-4 py-12">
+    <div class="max-w-lg w-full bg-jumia-card border border-jumia-border rounded-2xl shadow-card p-6 sm:p-8 text-center">
+      <div class="inline-flex items-center gap-2 bg-jumia-orangeLight text-jumia-orangeDark font-extrabold px-3.5 py-1.5 rounded-full text-xs mb-4">
+        <span>JUMIA</span><span>·</span><span>@jumia.com Account Required</span>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-jumia-charcoal mb-2">Sign In Required to Open Dashboard</h2>
+      <p class="text-sm text-gray-600 mb-6 leading-relaxed">
+        Access to Inbound Rejections data, boxes, SKUs, and workflow actions is locked until you sign in with an authorized <span class="font-semibold text-gray-800">@jumia.com</span> account.
+      </p>
+      <div class="bg-gray-50 border border-jumia-border rounded-xl p-4 mb-6 text-left text-xs text-gray-600 space-y-1.5">
+        <div class="font-semibold text-gray-800">Sole Admin Account:</div>
+        <div>Email: <span class="font-mono font-semibold text-jumia-orangeDark">moustafa.hesham@jumia.com</span></div>
+        <div>New boxes always start as <span class="font-semibold text-amber-700">Pending</span> and can be updated to <span class="font-semibold text-emerald-700">Picked</span> or deleted by authorized users.</div>
+      </div>
+      <button type="button" onclick="openSignInModal()" class="w-full py-3 px-4 rounded-xl bg-jumia-orange hover:bg-jumia-orangeDark text-white font-bold text-sm shadow-soft transition cursor-pointer">
+        Sign In with @jumia.com Account
+      </button>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main id="dashboardMainView" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <section class="bg-jumia-card border border-jumia-border rounded-2xl p-4 shadow-soft flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+        <span class="font-semibold text-gray-800">Scope:</span>
+        <span id="activeScopeBadge" class="px-2.5 py-1 rounded-lg bg-jumia-orangeLight text-jumia-orangeDark font-semibold">All Channels</span>
+        <span class="text-gray-300">|</span>
+        <span id="lastSyncedText" class="text-gray-500">Ready for new boxes or live GAS sync</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="testGasConnection()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-gray-800 border border-jumia-border hover:bg-gray-50 transition cursor-pointer">Test GAS</button>
+        <button type="button" onclick="syncFromGas()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-900 text-white hover:bg-gray-800 transition cursor-pointer">Sync Live GAS Now</button>
+        <button type="button" onclick="loadSampleData()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-jumia-border hover:bg-gray-50 transition cursor-pointer">Load Sample Data</button>
+        <button type="button" onclick="exportBoxesCsv()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-jumia-border hover:bg-gray-50 transition cursor-pointer">Export Boxes CSV</button>
+        <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-jumia-border hover:bg-gray-50 transition cursor-pointer">Print</button>
+        <button type="button" onclick="resetAllLocalData()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition cursor-pointer">Reset Local</button>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <div class="bg-jumia-card border border-jumia-border rounded-2xl p-4 shadow-soft">
+        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Boxes</div>
+        <div id="kpiTotalBoxes" class="mt-2 text-2xl sm:text-3xl font-extrabold text-jumia-charcoal tabular-nums">0</div>
+        <div id="kpiTotalBoxesSub" class="mt-1 text-xs text-gray-500">0 POs · 0 Batches</div>
+      </div>
+      <div class="bg-jumia-card border border-jumia-border rounded-2xl p-4 shadow-soft">
+        <div class="text-xs font-semibold text-amber-700 uppercase tracking-wider">Pending Boxes</div>
+        <div id="kpiPendingBoxes" class="mt-2 text-2xl sm:text-3xl font-extrabold text-amber-600 tabular-nums">0</div>
+        <div id="kpiPendingQtySub" class="mt-1 text-xs text-gray-500">0 units awaiting pick</div>
+      </div>
+      <div class="bg-jumia-card border border-jumia-border rounded-2xl p-4 shadow-soft">
+        <div class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Picked Boxes</div>
+        <div id="kpiPickedBoxes" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-600 tabular-nums">0</div>
+        <div id="kpiPickedQtySub" class="mt-1 text-xs text-gray-500">0 units picked</div>
+      </div>
+      <div class="bg-jumia-card border border-jumia-border rounded-2xl p-4 shadow-soft">
+        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Rejected Qty</div>
+        <div id="kpiTotalQty" class="mt-2 text-2xl sm:text-3xl font-extrabold text-jumia-orangeDark tabular-nums">0</div>
+        <div class="mt-1 text-xs text-gray-500">Max 50 units per box</div>
+      </div>
+      <div class="bg-jumia-card border border-jumia-border rounded-2xl p-4 shadow-soft">
+        <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Unique SKUs</div>
+        <div id="kpiUniqueSkus" class="mt-2 text-2xl sm:text-3xl font-extrabold text-jumia-charcoal tabular-nums">0</div>
+        <div id="kpiChannelSplitSub" class="mt-1 text-xs text-gray-500">Retail: 0 · MP: 0</div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="bg-jumia-card border border-jumia-border rounded-2xl p-4 shadow-soft space-y-3 no-print">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div class="lg:col-span-2">
+          <label for="searchInput" class="block text-xs font-semibold text-gray-600 mb-1">Search Box / PO / Batch / Vendor / SKU</label>
+          <input id="searchInput" type="text" oninput="renderAll()" placeholder="e.g. JIRB-0000000001, PO-904812..." class="w-full px-3.5 py-2 rounded-xl border border-jumia-border text-sm focus:outline-none focus:ring-2 focus:ring-jumia-orange/40 focus:border-jumia-orange" />
+        </div>
+        <div>
+          <label for="supplierFilter" class="block text-xs font-semibold text-gray-600 mb-1">Supplier Name</label>
+          <select id="supplierFilter" onchange="renderAll()" class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm bg-white"><option value="ALL">All Suppliers</option></select>
+        </div>
+        <div>
+          <label for="statusFilter" class="block text-xs font-semibold text-gray-600 mb-1">Box Status</label>
+          <select id="statusFilter" onchange="renderAll()" class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm bg-white">
+            <option value="ALL">All Statuses</option><option value="Pending">Pending Only</option><option value="Picked">Picked Only</option>
+          </select>
+        </div>
+        <div>
+          <label for="channelFilter" class="block text-xs font-semibold text-gray-600 mb-1">Channel</label>
+          <select id="channelFilter" onchange="renderAll()" class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm bg-white">
+            <option value="ALL">All Channels</option><option value="Retail">Retail</option><option value="Marketplace">Marketplace</option>
+          </select>
+        </div>
+        <div>
+          <label for="reasonFilter" class="block text-xs font-semibold text-gray-600 mb-1">Rejection Reason</label>
+          <select id="reasonFilter" onchange="renderAll()" class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm bg-white"><option value="ALL">All Reasons</option></select>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-1 text-xs text-gray-500">
+        <span id="filterSummaryText">Showing 0 of 0 boxes</span>
+        <button type="button" onclick="clearFilters()" class="font-semibold text-jumia-orangeDark hover:underline cursor-pointer">Clear Filters</button>
+      </div>
+    </section>
+
+    <!-- Breakdown -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-jumia-card border border-jumia-border rounded-2xl p-5 shadow-soft">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-jumia-charcoal">Rejection Reasons Breakdown</h2>
+            <p class="text-xs text-gray-500">Distribution of rejected units across filtered boxes</p>
+          </div>
+          <span class="text-xs font-semibold text-gray-400">15 Standard Reasons</span>
+        </div>
+        <div id="reasonBreakdownList" class="space-y-2.5 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+      <div class="bg-jumia-card border border-jumia-border rounded-2xl p-5 shadow-soft flex flex-col justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-jumia-charcoal mb-1">Channel &amp; Status Mix</h2>
+          <p class="text-xs text-gray-500 mb-4">Retail vs. Marketplace and Pending vs. Picked split</p>
+          <div id="channelMixContainer" class="space-y-3"></div>
+        </div>
+        <div class="mt-5 pt-4 border-t border-jumia-border flex items-center justify-between text-xs">
+          <span class="text-gray-500">Active Sheet Tabs: 5</span>
+          <button type="button" onclick="openSchemaModal()" class="font-semibold text-jumia-orangeDark hover:underline cursor-pointer">View Columns →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Boxes Table -->
+    <section class="bg-jumia-card border border-jumia-border rounded-2xl shadow-soft overflow-hidden">
+      <div class="px-5 py-4 border-b border-jumia-border flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-jumia-charcoal">Outer Boxes Ledger (`Boxes_Rejections`)</h2>
+          <p class="text-xs text-gray-500">Click Inspect to view SKUs or manage box workflow</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="deleteSelectedBoxesBtn" type="button" onclick="openDeleteBoxesTwoStepModal()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700 transition cursor-pointer">
+            <span>Delete Selected (<span id="selectedBoxesCountLabel">0</span>)</span>
+          </button>
+          <button type="button" onclick="openAddBoxModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-jumia-orangeLight text-jumia-orangeDark hover:bg-jumia-orange hover:text-white transition cursor-pointer">+ New Box</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-50 border-b border-jumia-border text-[11px] font-bold uppercase tracking-wider text-gray-500">
+              <th id="selectAllBoxesHeader" class="py-3 px-3 w-10 text-center no-print">
+                <input id="selectAllBoxesCheckbox" type="checkbox" onchange="toggleSelectAllBoxes(this.checked)" class="w-4 h-4 rounded border-gray-300 text-red-600 cursor-pointer" />
+              </th>
+              <th class="py-3 px-4">Box Number</th>
+              <th class="py-3 px-4">PO / Batch</th>
+              <th class="py-3 px-4">Vendor Name</th>
+              <th class="py-3 px-4">Channel</th>
+              <th class="py-3 px-4">Rejection Reason</th>
+              <th class="py-3 px-4 text-right">Qty</th>
+              <th class="py-3 px-4">Status</th>
+              <th class="py-3 px-4">Created</th>
+              <th class="py-3 px-4 text-right no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="boxesTableBody" class="divide-y divide-jumia-border text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SKUs Table -->
+    <section class="bg-jumia-card border border-jumia-border rounded-2xl shadow-soft overflow-hidden">
+      <div class="px-5 py-4 border-b border-jumia-border flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-jumia-charcoal">Rejected SKUs Rollup (`Rejected_SKUs`)</h2>
+          <p class="text-xs text-gray-500">Aggregated Supplier SKU quantities across filtered boxes</p>
+        </div>
+        <button type="button" onclick="exportSkusCsv()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-jumia-border hover:bg-gray-50 transition cursor-pointer no-print">Export SKUs CSV</button>
+      </div>
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-50 border-b border-jumia-border text-[11px] font-bold uppercase tracking-wider text-gray-500">
+              <th class="py-3 px-4">Supplier SKU</th>
+              <th class="py-3 px-4">Boxes Count</th>
+              <th class="py-3 px-4">Channels</th>
+              <th class="py-3 px-4">Top Reason</th>
+              <th class="py-3 px-4 text-right">Total Rejected Qty</th>
+            </tr>
+          </thead>
+          <tbody id="skusTableBody" class="divide-y divide-jumia-border text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modals (same structure as original) -->
+  <div id="signInModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-jumia-card border border-jumia-border rounded-2xl max-w-md w-full p-6 shadow-modal space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2"><span class="bg-jumia-orange text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">JUMIA</span><h3 class="text-base font-bold">Sign In with @jumia.com</h3></div>
+        <button type="button" onclick="closeSignInModal()" class="text-gray-400 hover:text-gray-700 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleEmailSignIn(event)" class="space-y-4">
+        <div>
+          <label for="signInEmailInput" class="block text-xs font-semibold text-gray-700 mb-1">Jumia Email Address</label>
+          <input id="signInEmailInput" type="email" required placeholder="name@jumia.com" class="w-full px-3.5 py-2.5 rounded-xl border border-jumia-border text-sm" />
+        </div>
+        <div id="signInErrorText" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSignInModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-jumia-border cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-jumia-orange text-white hover:bg-jumia-orangeDark cursor-pointer">Continue to Dashboard</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addBoxModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-jumia-card border border-jumia-border rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scroll p-6 shadow-modal space-y-4">
+      <div class="flex items-center justify-between border-b border-jumia-border pb-3">
+        <div><h3 class="text-base font-bold">Add Rejected Box</h3><p class="text-xs text-gray-500">Starts as Pending · Max 50 units per box</p></div>
+        <button type="button" onclick="closeAddBoxModal()" class="text-gray-400 hover:text-gray-700 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleCreateBoxSubmit(event)" class="space-y-4">
+        <div class="p-3 rounded-xl bg-jumia-orangeLight/70 border border-jumia-orange/30 flex items-center justify-between text-xs">
+          <span class="font-semibold text-gray-700">Creating as signed-in user:</span>
+          <span id="modalCreatingAsEmail" class="font-mono font-bold text-jumia-orangeDark"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label for="boxPoInput" class="block text-xs font-semibold text-gray-700 mb-1">PO Number</label><input id="boxPoInput" type="text" class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm" /></div>
+          <div><label for="boxBatchInput" class="block text-xs font-semibold text-gray-700 mb-1">Batch ID *</label><input id="boxBatchInput" type="text" required class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm" /></div>
+          <div><label for="boxVendorInput" class="block text-xs font-semibold text-gray-700 mb-1">Vendor Name *</label><input id="boxVendorInput" type="text" required class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm" /></div>
+          <div><label for="boxChannelInput" class="block text-xs font-semibold text-gray-700 mb-1">Channel *</label><select id="boxChannelInput" class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm bg-white"><option value="Retail">Retail</option><option value="Marketplace">Marketplace</option></select></div>
+          <div class="sm:col-span-2"><label for="boxReasonInput" class="block text-xs font-semibold text-gray-700 mb-1">Rejection Reason *</label><select id="boxReasonInput" required class="w-full px-3 py-2 rounded-xl border border-jumia-border text-sm bg-white"></select></div>
+        </div>
+        <div class="border border-jumia-border rounded-xl p-3.5 bg-gray-50 space-y-3">
+          <div class="flex items-center justify-between"><span class="text-xs font-bold">Supplier SKUs in Box</span><button type="button" onclick="addSkuRow()" class="text-xs font-semibold text-jumia-orangeDark hover:underline cursor-pointer">+ Add SKU Row</button></div>
+          <div id="skuRowsContainer" class="space-y-2"></div>
+          <div class="flex items-center justify-between text-xs pt-1"><span class="text-gray-500">Total Rejected Qty (Max 50):</span><span id="modalTotalQtyDisplay" class="font-extrabold tabular-nums">1</span></div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddBoxModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-jumia-border cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-jumia-orange text-white hover:bg-jumia-orangeDark cursor-pointer">Save Box (Pending)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="inspectBoxModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-jumia-card border border-jumia-border rounded-2xl max-w-xl w-full p-6 shadow-modal space-y-4">
+      <div class="flex items-center justify-between border-b border-jumia-border pb-3">
+        <div><h3 id="inspectBoxTitle" class="text-base font-bold">Box Details</h3><p id="inspectBoxSubtitle" class="text-xs text-gray-500"></p></div>
+        <button type="button" onclick="closeInspectBoxModal()" class="text-gray-400 hover:text-gray-700 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="inspectBoxBody" class="space-y-3 text-sm"></div>
+      <div id="inspectBoxFooter" class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-jumia-border"></div>
+    </div>
+  </div>
+
+  <div id="pendingToPickedYellowModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 p-4">
+    <div class="bg-yellow-50 border-2 border-yellow-400 rounded-2xl max-w-md w-full p-6 shadow-modal space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-yellow-300 pb-3">
+        <div class="flex items-start gap-2.5">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-yellow-400 text-yellow-950 font-extrabold text-sm shrink-0 mt-0.5">!</span>
+          <div><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-yellow-300 text-yellow-950 border border-yellow-500 mb-1">Yellow Notice</span><h3 class="text-base font-extrabold text-yellow-950">Confirm Status Change: Pending → Picked</h3></div>
+        </div>
+        <button type="button" onclick="closePendingToPickedModal()" class="text-yellow-800 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-3.5 rounded-xl bg-yellow-100/90 border border-yellow-400 text-xs text-yellow-950 space-y-1.5">
+        <div id="yellowPickConfirmDetails" class="font-semibold">You are marking this box as Picked.</div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closePendingToPickedModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-yellow-400 cursor-pointer">Cancel</button>
+        <button type="button" onclick="confirmPendingToPickedStatus()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-yellow-400 hover:bg-yellow-500 text-yellow-950 border border-yellow-500 cursor-pointer">Confirm &amp; Mark Picked</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteBoxTwoStepModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+    <div class="bg-jumia-card border border-red-200 rounded-2xl max-w-lg w-full p-6 shadow-modal space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-jumia-border pb-3">
+        <div>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800 mb-1.5">Permanent Box Deletion</span>
+          <h3 id="deleteStepTitle" class="text-base font-extrabold">Step 1 of 2: Warning Before Deleting Box(es)</h3>
+          <p id="deleteStepSubtitle" class="text-xs text-gray-600 mt-0.5">Review the selected box(es) and complete both steps.</p>
+        </div>
+        <button type="button" onclick="closeDeleteBoxTwoStepModal()" class="text-gray-400 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+        <div id="deleteStepPill1" class="px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-800">1. Warning &amp; Impact Review</div>
+        <div id="deleteStepPill2" class="px-3 py-2 rounded-xl border border-jumia-border bg-gray-50 text-gray-400">2. Final Confirmation</div>
+      </div>
+      <div id="deleteStep1Panel" class="space-y-3">
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 font-extrabold">Warning: Removes selected box(es) and SKU lines from dashboard and Sheet.</div>
+        <div id="deleteSelectedBoxesPreview" class="max-h-40 overflow-y-auto custom-scroll space-y-1.5 text-xs"></div>
+      </div>
+      <div id="deleteStep2Panel" class="hidden space-y-3">
+        <div class="p-3.5 rounded-xl bg-red-50 border border-red-300 text-xs text-red-900"><div id="deleteFinalSummaryText"></div></div>
+        <label class="flex items-start gap-2.5 text-xs font-semibold cursor-pointer">
+          <input id="deleteConfirmCheckbox" type="checkbox" onchange="updateDeleteFinalButtonState()" class="mt-0.5 w-4 h-4 rounded border-gray-300 text-red-600 cursor-pointer" />
+          <span>I understand this deletion is permanent.</span>
+        </label>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-3 border-t border-jumia-border">
+        <button type="button" onclick="closeDeleteBoxTwoStepModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-jumia-border cursor-pointer">Cancel</button>
+        <div id="deleteStep1Actions"><button type="button" onclick="advanceDeleteToStepTwo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700 cursor-pointer">Continue to Step 2 →</button></div>
+        <div id="deleteStep2Actions" class="hidden items-center gap-2">
+          <button type="button" onclick="backDeleteToStepOne()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-jumia-border cursor-pointer">← Back</button>
+          <button id="confirmPermanentDeleteBtn" type="button" disabled onclick="executeConfirmedBoxDeletion()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white disabled:opacity-40 cursor-pointer">Confirm &amp; Delete Box</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="gasModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-jumia-card border border-jumia-border rounded-2xl max-w-lg w-full p-6 shadow-modal space-y-4">
+      <div class="flex items-center justify-between"><h3 class="text-base font-bold">Google Apps Script Bridge (/exec)</h3><button type="button" onclick="closeGasModal()" class="text-gray-400 text-lg font-bold cursor-pointer">✕</button></div>
+      <div>
+        <label for="gasUrlInput" class="block text-xs font-semibold text-gray-700 mb-1">Web App URL ending with /exec</label>
+        <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2 rounded-xl border border-jumia-border text-sm" />
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeGasModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-jumia-border cursor-pointer">Close</button>
+        <button type="button" onclick="saveGasUrlAndSync()" class="px-4 py-2 rounded-xl text-xs font-bold bg-jumia-orange text-white hover:bg-jumia-orangeDark cursor-pointer">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="accessModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-jumia-card border border-jumia-border rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scroll p-6 shadow-modal space-y-4">
+      <div class="flex items-center justify-between border-b border-jumia-border pb-3">
+        <div><h3 class="text-base font-bold">Access Control (@jumia.com)</h3><p class="text-xs text-gray-500">Sole Admin: <span class="font-mono font-semibold text-jumia-orangeDark">moustafa.hesham@jumia.com</span></p></div>
+        <button type="button" onclick="closeAccessModal()" class="text-gray-400 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="soleAdminRoleAssignmentPanel" class="p-4 rounded-xl bg-jumia-orangeLight/50 border border-jumia-orange/30 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="grantEmailInput" type="email" placeholder="teammate@jumia.com" class="px-3 py-2 rounded-xl border border-jumia-border text-xs bg-white" />
+          <select id="grantRoleSelect" class="px-3 py-2 rounded-xl border border-jumia-border text-xs bg-white"><option value="Inbound Operator">Inbound Operator</option><option value="Picker">Picker</option><option value="Viewer">Viewer</option></select>
+          <select id="grantChannelSelect" class="px-3 py-2 rounded-xl border border-jumia-border text-xs bg-white"><option value="ALL">All Channels</option><option value="Retail">Retail Only</option><option value="Marketplace">Marketplace Only</option></select>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 pt-1 text-xs font-semibold">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="grantCanPickInput" type="checkbox" checked class="w-3.5 h-3.5 rounded" /><span>Pending → Picked</span></label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer"><input id="grantCanDeleteInput" type="checkbox" class="w-3.5 h-3.5 rounded" /><span>Delete boxes</span></label>
+        </div>
+        <button type="button" onclick="addGrantUser()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-jumia-charcoal text-white cursor-pointer">+ Assign Role &amp; Grant Access</button>
+      </div>
+      <div id="accessReadOnlyNotice" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">Read-only view.</div>
+      <div id="accessRulesList" class="space-y-2 max-h-60 overflow-y-auto custom-scroll"></div>
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-jumia-border">
+        <button type="button" onclick="closeAccessModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-jumia-border cursor-pointer">Close</button>
+        <button id="saveAccessRulesBtn" type="button" onclick="saveAccessRules()" class="px-4 py-2 rounded-xl text-xs font-bold bg-jumia-orange text-white cursor-pointer">Save Access Rules</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="schemaModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-jumia-card border border-jumia-border rounded-2xl max-w-2xl w-full p-6 shadow-modal space-y-4">
+      <div class="flex items-center justify-between border-b border-jumia-border pb-3">
+        <h3 class="text-base font-bold">Google Sheets Schema &amp; Tabs</h3>
+        <button type="button" onclick="closeSchemaModal()" class="text-gray-400 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="p-3 rounded-xl border border-jumia-border bg-gray-50"><b>1. Boxes_Rejections</b> · Box Number, PO Number, Batch ID, Rejection Reason, Total Rejected Qty, Created By, Created At, Vendor Name, Box Status, Box Channel</div>
+        <div class="p-3 rounded-xl border border-jumia-border bg-gray-50"><b>2. Rejected_SKUs</b> · Box Number, PO Number, Batch ID, Supplier SKU, Rejected Qty, Rejection Reason, Created At</div>
+        <div class="p-3 rounded-xl border border-jumia-border bg-gray-50"><b>3. Batches</b> · Batch ID, Arrival Date, Notes</div>
+        <div class="p-3 rounded-xl border border-jumia-border bg-gray-50"><b>4. POs</b> · PO Number, Batch ID, Supplier Name</div>
+        <div class="p-3 rounded-xl border border-jumia-border bg-gray-50"><b>5. Config_Reasons</b> · Rejection Reason</div>
+      </div>
+      <div class="flex justify-end"><button type="button" onclick="closeSchemaModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-jumia-orange text-white cursor-pointer">Done</button></div>
+    </div>
+  </div>
+
+  <script>
+    const REJECTION_REASONS = [
+      "Wrong Photo", "Wrong Size", "Missing", "Dirty", "alarm", "Torn", "Without Photo",
+      "Wrong Item", "Not Found", "Damage", "Without Packging", "EXP", "Wrong Description", "glass", "Wrong color"
+    ];
+    const DEFAULT_REJECTED_QTY = 1, MAX_BOX_QTY = 50, BOX_ID_PREFIX = "JIRB-", BOX_ID_PAD = 10;
+    const DEFAULT_BOX_STATUS = "Pending", DEFAULT_BOX_CHANNEL = "Retail", SOLE_ADMIN_EMAIL = "moustafa.hesham@jumia.com";
+    const STORAGE_KEYS = {
+      BOXES: "inbound_rejections_outer_boxes_v1",
+      GAS_URL: "inbound_rejections_gas_url_v1",
+      DATA_SOURCE: "inbound_rejections_data_source_v1",
+      CREATOR_EMAIL: "inbound_rejections_creator_email_v1",
+      ACCESS_CONFIG: "inbound_rejections_access_config_v1",
+      SIGNED_IN_EMAIL: "inbound_rejections_signed_in_jumia_email_v1"
+    };
+    const SAMPLE_STARTER_BOXES = [
+      { boxNumber: "JIRB-0000000001", poNumber: "PO-904812", batchId: "BATCH-2026-12A", vendorName: "Cairo Home Supplies", boxStatus: "Pending", boxChannel: "Retail", rejectionReason: "Damage", totalRejectedQty: 6, createdBy: SOLE_ADMIN_EMAIL, createdByEmail: SOLE_ADMIN_EMAIL, createdAt: "2026-12-15 10:15", items: [{ sku: "SKU-HOME-1042", qty: 4 }, { sku: "SKU-HOME-1098", qty: 2 }] }
+    ];
+    const state = {
+      signedInEmail: "", boxes: [], selectedBoxNumbers: [], pendingDeleteBoxNumbers: [],
+      pendingPickBoxNumber: "", pendingPickReopenInspect: false, gasUrl: "",
+      dataSource: "Sample / Local", accessRules: []
+    };
+
+    const normalizeEmail = e => String(e || "").trim().toLowerCase();
+    const isJumiaEmail = e => /^[a-z0-9._%+-]+@jumia\.com$/i.test(String(e || "").trim());
+    const escapeHtml = v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+
+    function normalizeBoxRecord(raw) {
+      const items = Array.isArray(raw && raw.items)
+        ? raw.items.map(it => ({ sku: String((it && it.sku) || "").trim(), qty: Math.max(1, Number(it && it.qty) || DEFAULT_REJECTED_QTY) })).filter(it => it.sku !== "")
+        : [];
+      const computedQty = items.length > 0 ? items.reduce((s, x) => s + x.qty, 0) : Math.max(1, Number((raw && (raw.totalRejectedQty ?? raw.totalQty)) || DEFAULT_REJECTED_QTY));
+      const rawCreator = String((raw && raw.createdBy) || "").trim();
+      const fallbackEmail = normalizeEmail((raw && (raw.createdByEmail || raw.creatorEmail)) || "") || (isJumiaEmail(rawCreator) ? normalizeEmail(rawCreator) : "");
+      return {
+        boxNumber: String((raw && raw.boxNumber) || "").trim() || "JIRB-0000000001",
+        poNumber: String((raw && raw.poNumber) || "").trim(),
+        batchId: String((raw && raw.batchId) || "").trim() || "BATCH-GENERAL",
+        vendorName: String((raw && raw.vendorName) || "").trim() || "General Vendor",
+        boxStatus: String((raw && (raw.boxStatus ?? raw.status)) || DEFAULT_BOX_STATUS).trim() === "Picked" ? "Picked" : DEFAULT_BOX_STATUS,
+        boxChannel: String((raw && (raw.boxChannel ?? raw.channel)) || DEFAULT_BOX_CHANNEL).trim().toLowerCase() === "marketplace" ? "Marketplace" : DEFAULT_BOX_CHANNEL,
+        rejectionReason: REJECTION_REASONS.includes(raw && raw.rejectionReason) ? raw.rejectionReason : "Damage",
+        totalRejectedQty: Math.min(MAX_BOX_QTY, computedQty),
+        createdBy: (!rawCreator || isJumiaEmail(rawCreator)) ? (fallbackEmail || "Inbound Agent") : rawCreator,
+        createdByEmail: fallbackEmail,
+        createdAt: String((raw && raw.createdAt) || "").trim() || "2026-12-15 09:00",
+        items
+      };
+    }
+
+    function loadBoxesFromStorage() {
+      try { const p = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOXES) || "[]"); return Array.isArray(p) ? p.map(normalizeBoxRecord) : []; } catch (_) { return []; }
+    }
+    function saveBoxesToStorage(b) { try { localStorage.setItem(STORAGE_KEYS.BOXES, JSON.stringify(b)); } catch (_) {} }
+
+    function loadAccessRules() {
+      const admin = normalizeEmail(SOLE_ADMIN_EMAIL);
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCESS_CONFIG) || "[]");
+        const out = [{ email: admin, role: "Admin", channel: "ALL", canPick: true, canRevertToPending: true, canDelete: true }];
+        const seen = new Set([admin]);
+        (Array.isArray(list) ? list : []).forEach(r => {
+          const email = normalizeEmail(r && r.email);
+          if (!isJumiaEmail(email) || seen.has(email)) return;
+          const role = ["Inbound Operator", "Picker", "Viewer"].includes(r.role) ? r.role : "Inbound Operator";
+          out.push({ email, role, channel: ["ALL", "Retail", "Marketplace"].includes(r.channel) ? r.channel : "ALL", canPick: typeof r.canPick === "boolean" ? r.canPick : role !== "Viewer", canRevertToPending: false, canDelete: Boolean(r.canDelete) });
+          seen.add(email);
+        });
+        return out;
+      } catch (_) { return [{ email: admin, role: "Admin", channel: "ALL", canPick: true, canRevertToPending: true, canDelete: true }]; }
+    }
+    function saveAccessRulesToStorage() { try { localStorage.setItem(STORAGE_KEYS.ACCESS_CONFIG, JSON.stringify(state.accessRules)); } catch (_) {} }
+    function getCurrentUserRule() {
+      const cur = normalizeEmail(state.signedInEmail);
+      if (!cur || !isJumiaEmail(cur)) return null;
+      const found = state.accessRules.find(r => normalizeEmail(r.email) === cur);
+      if (!found) return null;
+      return cur === normalizeEmail(SOLE_ADMIN_EMAIL) ? { ...found, role: "Admin", channel: "ALL", canPick: true, canRevertToPending: true, canDelete: true } : found;
+    }
+    const isUserSignedIn = () => Boolean(getCurrentUserRule());
+    const isCurrentUserAdmin = () => normalizeEmail(state.signedInEmail) === normalizeEmail(SOLE_ADMIN_EMAIL);
+    const canCurrentUserChangePendingToPicked = () => isCurrentUserAdmin() || Boolean(getCurrentUserRule()?.canPick);
+    const canCurrentUserRevertPickedToPending = () => isCurrentUserAdmin();
+    const canCurrentUserDeleteBox = () => isCurrentUserAdmin() || Boolean(getCurrentUserRule()?.canDelete);
+
+    function showBanner(msg, type = "info") {
+      const c = document.getElementById("bannerContainer"), b = document.getElementById("statusBanner"), t = document.getElementById("statusBannerText");
+      if (!c || !b || !t) return;
+      t.textContent = msg;
+      b.className = "flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium " + (type === "error" ? "bg-red-50 text-red-900 border-red-200" : type === "success" ? "bg-emerald-50 text-emerald-900 border-emerald-200" : "bg-blue-50 text-blue-900 border-blue-200");
+      c.classList.remove("hidden");
+    }
+    function hideBanner() { document.getElementById("bannerContainer")?.classList.add("hidden"); }
+
+    function setDataSource(label) {
+      state.dataSource = label;
+      try { localStorage.setItem(STORAGE_KEYS.DATA_SOURCE, label); } catch (_) {}
+      const badge = document.getElementById("dataSourceBadge");
+      if (!badge) return;
+      const live = /live|gas/i.test(label);
+      badge.className = live ? "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200" : "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200";
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${live ? "bg-emerald-500" : "bg-amber-500"}"></span>${escapeHtml(label)}`;
+    }
+
+    function openSignInModal() { const m = document.getElementById("signInModal"); document.getElementById("signInErrorText")?.classList.add("hidden"); m?.classList.remove("hidden"); m?.classList.add("flex"); }
+    function closeSignInModal() { const m = document.getElementById("signInModal"); m?.classList.add("hidden"); m?.classList.remove("flex"); }
+    function handleEmailSignIn(e) {
+      e.preventDefault();
+      const email = normalizeEmail(document.getElementById("signInEmailInput")?.value);
+      const err = document.getElementById("signInErrorText");
+      if (!isJumiaEmail(email)) { err.textContent = "Use a valid @jumia.com email."; err.classList.remove("hidden"); return; }
+      const rule = state.accessRules.find(r => normalizeEmail(r.email) === email);
+      if (!rule) { err.textContent = `${email} is not authorized.`; err.classList.remove("hidden"); return; }
+      state.signedInEmail = email;
+      localStorage.setItem(STORAGE_KEYS.SIGNED_IN_EMAIL, email);
+      closeSignInModal(); updateAuthUI(); renderAll();
+      showBanner(`Signed in as ${email} (${rule.role}).`, "success");
+    }
+    function handleSignOut() { state.signedInEmail = ""; localStorage.removeItem(STORAGE_KEYS.SIGNED_IN_EMAIL); updateAuthUI(); }
+    function updateAuthUI() {
+      const rule = getCurrentUserRule();
+      const locked = !rule;
+      document.getElementById("authGateView")?.classList.toggle("hidden", !locked);
+      document.getElementById("dashboardMainView")?.classList.toggle("hidden", locked);
+      document.getElementById("headerSignInBtn")?.classList.toggle("hidden", !locked);
+      const chip = document.getElementById("signedInUserChip");
+      chip?.classList.toggle("hidden", locked); chip?.classList.toggle("flex", !locked);
+      if (rule) {
+        document.getElementById("signedInEmailText").textContent = rule.email;
+        document.getElementById("signedInRoleBadge").textContent = rule.role;
+        document.getElementById("activeScopeBadge").textContent = rule.channel === "ALL" ? "All Channels" : `${rule.channel} Only`;
+      }
+    }
+    function requirePermission(action, label) {
+      const rule = getCurrentUserRule();
+      if (!rule) { openSignInModal(); return false; }
+      if (action === "delete_box" && !canCurrentUserDeleteBox()) { showBanner(`Access denied: cannot ${label}.`, "error"); return false; }
+      if (action === "mark_picked" && !canCurrentUserChangePendingToPicked()) { showBanner(`Access denied: cannot ${label}.`, "error"); return false; }
+      if (action === "revert_to_pending" && !canCurrentUserRevertPickedToPending()) { showBanner(`Admin only: cannot ${label}.`, "error"); return false; }
+      if (!isCurrentUserAdmin() && rule.role === "Viewer") { showBanner(`Viewer role is read-only.`, "error"); return false; }
+      return true;
+    }
+
+    function getScopedBoxes() {
+      const rule = getCurrentUserRule(); if (!rule) return [];
+      const sup = document.getElementById("supplierFilter")?.value || "ALL";
+      const ch = document.getElementById("channelFilter")?.value || "ALL";
+      const st = document.getElementById("statusFilter")?.value || "ALL";
+      const rs = document.getElementById("reasonFilter")?.value || "ALL";
+      const q = String(document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+      return state.boxes.filter(b => {
+        if (rule.channel !== "ALL" && b.boxChannel !== rule.channel) return false;
+        if (sup !== "ALL" && b.vendorName !== sup) return false;
+        if (ch !== "ALL" && b.boxChannel !== ch) return false;
+        if (st !== "ALL" && b.boxStatus !== st) return false;
+        if (rs !== "ALL" && b.rejectionReason !== rs) return false;
+        if (q) {
+          const skuMatch = (b.items || []).some(it => String(it.sku || "").toLowerCase().includes(q));
+          const hay = [b.boxNumber, b.poNumber, b.batchId, b.vendorName, b.rejectionReason].join(" ").toLowerCase();
+          if (!hay.includes(q) && !skuMatch) return false;
+        }
+        return true;
+      });
+    }
+
+    function populateSupplierDropdown() {
+      const sel = document.getElementById("supplierFilter"); if (!sel) return;
+      const prev = sel.value || "ALL";
+      const sups = [...new Set(state.boxes.map(b => b.vendorName).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="ALL">All Suppliers</option>` + sups.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      sel.value = prev === "ALL" || sups.includes(prev) ? prev : "ALL";
+    }
+
+    function renderAll() {
+      if (!isUserSignedIn()) return;
+      populateSupplierDropdown();
+      const filtered = getScopedBoxes();
+      const pending = filtered.filter(b => b.boxStatus === "Pending");
+      const picked = filtered.filter(b => b.boxStatus === "Picked");
+      const totalQty = filtered.reduce((s, b) => s + (Number(b.totalRejectedQty) || 0), 0);
+      const skuMap = new Map();
+      filtered.forEach(b => (b.items || []).forEach(it => {
+        const cur = skuMap.get(it.sku) || { sku: it.sku, qty: 0, boxes: new Set(), channels: new Set(), reasons: new Map() };
+        cur.qty += Number(it.qty) || 1; cur.boxes.add(b.boxNumber); cur.channels.add(b.boxChannel);
+        cur.reasons.set(b.rejectionReason, (cur.reasons.get(b.rejectionReason) || 0) + 1);
+        skuMap.set(it.sku, cur);
+      }));
+
+      document.getElementById("kpiTotalBoxes").textContent = filtered.length;
+      document.getElementById("kpiTotalBoxesSub").textContent = `${new Set(filtered.map(b => b.poNumber).filter(Boolean)).size} POs · ${new Set(filtered.map(b => b.batchId).filter(Boolean)).size} Batches`;
+      document.getElementById("kpiPendingBoxes").textContent = pending.length;
+      document.getElementById("kpiPendingQtySub").textContent = `${pending.reduce((s, b) => s + (Number(b.totalRejectedQty) || 0), 0)} units awaiting pick`;
+      document.getElementById("kpiPickedBoxes").textContent = picked.length;
+      document.getElementById("kpiPickedQtySub").textContent = `${picked.reduce((s, b) => s + (Number(b.totalRejectedQty) || 0), 0)} units picked`;
+      document.getElementById("kpiTotalQty").textContent = totalQty;
+      document.getElementById("kpiUniqueSkus").textContent = skuMap.size;
+      document.getElementById("kpiChannelSplitSub").textContent = `Retail: ${filtered.filter(b => b.boxChannel === "Retail").length} · MP: ${filtered.filter(b => b.boxChannel === "Marketplace").length}`;
+      document.getElementById("filterSummaryText").textContent = `Showing ${filtered.length} of ${state.boxes.length} total boxes`;
+
+      renderReasonBreakdown(filtered, totalQty);
+      renderChannelMix(filtered, pending.length, picked.length);
+      renderBoxesTable(filtered);
+      renderSkusTable([...skuMap.values()]);
+    }
+
+    function renderReasonBreakdown(filtered, totalQty) {
+      const map = new Map(REJECTION_REASONS.map(r => [r, 0]));
+      filtered.forEach(b => map.set(b.rejectionReason, (map.get(b.rejectionReason) || 0) + (Number(b.totalRejectedQty) || 0)));
+      document.getElementById("reasonBreakdownList").innerHTML = [...map.entries()].sort((a, b) => b[1] - a[1]).map(([r, q]) => {
+        const pct = totalQty ? Math.round((q / totalQty) * 100) : 0;
+        return `<div class="space-y-1"><div class="flex justify-between text-xs font-semibold"><span>${escapeHtml(r)}</span><span class="tabular-nums">${q} (${pct}%)</span></div><div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full bg-jumia-orange" style="width:${pct}%"></div></div></div>`;
+      }).join("");
+    }
+
+    function renderChannelMix(filtered, pendingCount, pickedCount) {
+      const total = Math.max(1, filtered.length);
+      const retail = filtered.filter(b => b.boxChannel === "Retail").length;
+      const mp = filtered.filter(b => b.boxChannel === "Marketplace").length;
+      document.getElementById("channelMixContainer").innerHTML = `
+        <div class="p-3 rounded-xl bg-gray-50 border border-jumia-border text-xs font-semibold flex justify-between"><span>Retail</span><span>${retail} (${Math.round(retail/total*100)}%)</span></div>
+        <div class="p-3 rounded-xl bg-gray-50 border border-jumia-border text-xs font-semibold flex justify-between"><span>Marketplace</span><span>${mp} (${Math.round(mp/total*100)}%)</span></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[11px] font-bold text-amber-800">Pending</div><div class="text-lg font-extrabold text-amber-700">${pendingCount}</div></div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] font-bold text-emerald-800">Picked</div><div class="text-lg font-extrabold text-emerald-700">${pickedCount}</div></div>
+        </div>`;
+    }
+
+    function renderBoxesTable(filtered) {
+      const tbody = document.getElementById("boxesTableBody");
+      const canDelete = canCurrentUserDeleteBox(), canPick = canCurrentUserChangePendingToPicked(), canRevert = canCurrentUserRevertPickedToPending();
+      document.getElementById("selectAllBoxesHeader")?.classList.toggle("hidden", !canDelete);
+      updateDeleteSelectedToolbar();
+      if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="${canDelete ? 10 : 9}" class="py-10 text-center text-sm text-gray-500">No boxes in current view.</td></tr>`; return; }
+      tbody.innerHTML = filtered.map(box => {
+        const picked = box.boxStatus === "Picked";
+        const checked = state.selectedBoxNumbers.includes(box.boxNumber);
+        return `<tr class="hover:bg-orange-50/30">
+          ${canDelete ? `<td class="py-3 px-3 text-center no-print"><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleBoxSelection('${escapeHtml(box.boxNumber)}', this.checked)" class="w-4 h-4 rounded" /></td>` : ""}
+          <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(box.boxNumber)}</td>
+          <td class="py-3 px-4 text-xs"><div class="font-semibold">${escapeHtml(box.poNumber || "—")}</div><div class="text-gray-500">${escapeHtml(box.batchId)}</div></td>
+          <td class="py-3 px-4 text-xs">${escapeHtml(box.vendorName)}</td>
+          <td class="py-3 px-4 text-xs">${escapeHtml(box.boxChannel)}</td>
+          <td class="py-3 px-4 text-xs font-semibold">${escapeHtml(box.rejectionReason)}</td>
+          <td class="py-3 px-4 text-xs font-extrabold text-right tabular-nums">${box.totalRejectedQty}</td>
+          <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${picked ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200"}">${box.boxStatus}</span></td>
+          <td class="py-3 px-4 text-xs text-gray-500"><div>${escapeHtml(box.createdAt)}</div><div>${escapeHtml(box.createdByEmail || box.createdBy)}</div></td>
+          <td class="py-3 px-4 text-right whitespace-nowrap no-print">
+            <div class="inline-flex gap-1.5">
+              ${!picked && canPick ? `<button onclick="toggleBoxStatus('${escapeHtml(box.boxNumber)}','Picked')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-yellow-100 border border-yellow-400 cursor-pointer">Mark Picked</button>` : ""}
+              ${picked && canRevert ? `<button onclick="toggleBoxStatus('${escapeHtml(box.boxNumber)}','Pending')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 border border-amber-300 cursor-pointer">Set Pending</button>` : ""}
+              <button onclick="openInspectBoxModal('${escapeHtml(box.boxNumber)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-jumia-orangeLight text-jumia-orangeDark cursor-pointer">Inspect</button>
+              ${canDelete ? `<button onclick="promptSingleBoxDelete('${escapeHtml(box.boxNumber)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 cursor-pointer">Delete</button>` : ""}
+            </div>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderSkusTable(list) {
+      const tbody = document.getElementById("skusTableBody");
+      if (!list.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-sm text-gray-500">No SKU records.</td></tr>`; return; }
+      tbody.innerHTML = list.sort((a, b) => b.qty - a.qty).map(r => {
+        const top = [...r.reasons.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "Damage";
+        return `<tr><td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(r.sku)}</td><td class="py-3 px-4 text-xs">${r.boxes.size}</td><td class="py-3 px-4 text-xs">${escapeHtml([...r.channels].join(", "))}</td><td class="py-3 px-4 text-xs">${escapeHtml(top)}</td><td class="py-3 px-4 text-xs font-extrabold text-right tabular-nums">${r.qty}</td></tr>`;
+      }).join("");
+    }
+
+    function toggleBoxSelection(bn, c) { state.selectedBoxNumbers = c ? [...new Set([...state.selectedBoxNumbers, bn])] : state.selectedBoxNumbers.filter(x => x !== bn); updateDeleteSelectedToolbar(); }
+    function toggleSelectAllBoxes(c) { const v = getScopedBoxes().map(b => b.boxNumber); state.selectedBoxNumbers = c ? [...new Set([...state.selectedBoxNumbers, ...v])] : state.selectedBoxNumbers.filter(x => !v.includes(x)); renderBoxesTable(getScopedBoxes()); }
+    function updateDeleteSelectedToolbar() { const btn = document.getElementById("deleteSelectedBoxesBtn"), n = canCurrentUserDeleteBox() ? state.selectedBoxNumbers.length : 0; document.getElementById("selectedBoxesCountLabel").textContent = n; btn?.classList.toggle("hidden", n === 0); btn?.classList.toggle("inline-flex", n > 0); }
+    function clearFilters() { ["searchInput"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; }); ["supplierFilter","statusFilter","channelFilter","reasonFilter"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "ALL"; }); renderAll(); }
+    function getNextBoxNumber() { let max = 0; state.boxes.forEach(b => { const m = String(b.boxNumber).match(/^(?:JIRB|RBJ)-(\d+)$/i); if (m) max = Math.max(max, parseInt(m[1], 10)); }); return `${BOX_ID_PREFIX}${String(max + 1).padStart(BOX_ID_PAD, "0")}`; }
+
+    function openAddBoxModal() {
+      if (!requirePermission("create_box", "add box")) return;
+      document.getElementById("modalCreatingAsEmail").textContent = state.signedInEmail;
+      document.getElementById("boxReasonInput").innerHTML = REJECTION_REASONS.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+      document.getElementById("skuRowsContainer").innerHTML = ""; addSkuRow(); recalculateModalQty();
+      const m = document.getElementById("addBoxModal"); m.classList.remove("hidden"); m.classList.add("flex");
+    }
+    function closeAddBoxModal() { const m = document.getElementById("addBoxModal"); m.classList.add("hidden"); m.classList.remove("flex"); }
+    function addSkuRow(sku = "", qty = 1) {
+      const d = document.createElement("div"); d.className = "flex items-center gap-2";
+      d.innerHTML = `<input type="text" required value="${escapeHtml(sku)}" placeholder="SKU-1001" class="sku-code-input flex-1 px-3 py-1.5 rounded-lg border border-jumia-border text-xs bg-white" /><input type="number" min="1" max="${MAX_BOX_QTY}" required value="${qty}" oninput="recalculateModalQty()" class="sku-qty-input w-20 px-2.5 py-1.5 rounded-lg border border-jumia-border text-xs bg-white tabular-nums" /><button type="button" onclick="this.parentElement.remove();recalculateModalQty();" class="px-2 py-1.5 text-xs font-bold text-red-600 cursor-pointer">✕</button>`;
+      document.getElementById("skuRowsContainer").appendChild(d); recalculateModalQty();
+    }
+    function recalculateModalQty() {
+      const sum = [...document.querySelectorAll(".sku-qty-input")].reduce((a, el) => a + (parseInt(el.value, 10) || 0), 0);
+      const disp = document.getElementById("modalTotalQtyDisplay");
+      disp.textContent = `${sum}${sum > MAX_BOX_QTY ? ` (Exceeds ${MAX_BOX_QTY}!)` : ""}`;
+      disp.className = sum > MAX_BOX_QTY ? "font-extrabold text-red-600 tabular-nums" : "font-extrabold text-jumia-charcoal tabular-nums";
+      return sum;
+    }
+    function handleCreateBoxSubmit(e) {
+      e.preventDefault(); if (!requirePermission("create_box", "add box")) return;
+      const items = [...document.querySelectorAll("#skuRowsContainer > div")].map(r => ({ sku: r.querySelector(".sku-code-input").value.trim(), qty: Math.max(1, parseInt(r.querySelector(".sku-qty-input").value, 10) || 1) })).filter(x => x.sku);
+      const total = items.reduce((s, x) => s + x.qty, 0);
+      if (!items.length || total > MAX_BOX_QTY) { showBanner(`SKU qty must be 1–${MAX_BOX_QTY}.`, "error"); return; }
+      const now = new Date(), p = n => String(n).padStart(2, "0");
+      const box = normalizeBoxRecord({
+        boxNumber: getNextBoxNumber(), poNumber: document.getElementById("boxPoInput").value.trim(),
+        batchId: document.getElementById("boxBatchInput").value.trim(), vendorName: document.getElementById("boxVendorInput").value.trim(),
+        boxChannel: document.getElementById("boxChannelInput").value, rejectionReason: document.getElementById("boxReasonInput").value,
+        boxStatus: DEFAULT_BOX_STATUS, totalRejectedQty: total, createdBy: state.signedInEmail, createdByEmail: state.signedInEmail,
+        createdAt: `${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}`, items
+      });
+      state.boxes.unshift(box); saveBoxesToStorage(state.boxes); closeAddBoxModal(); renderAll(); pushGasPost("saveRejectionBox", box);
+      showBanner(`Created ${box.boxNumber}.`, "success");
+    }
+
+    function toggleBoxStatus(bn, target, reopen = false) {
+      const box = state.boxes.find(b => b.boxNumber === bn); if (!box) return;
+      if (box.boxStatus !== "Picked" && target === "Picked") {
+        if (!requirePermission("mark_picked", "mark Picked")) return;
+        state.pendingPickBoxNumber = bn; state.pendingPickReopenInspect = reopen;
+        document.getElementById("yellowPickConfirmDetails").textContent = `Box ${bn} (${box.vendorName}) → Picked.`;
+        const m = document.getElementById("pendingToPickedYellowModal"); m.classList.remove("hidden"); m.classList.add("flex"); return;
+      }
+      if (!requirePermission("revert_to_pending", "revert to Pending")) return;
+      box.boxStatus = "Pending"; saveBoxesToStorage(state.boxes); pushGasPost("updateBoxStatus", { boxNumber: bn, boxStatus: "Pending" }); renderAll();
+      if (reopen) openInspectBoxModal(bn);
+    }
+    function closePendingToPickedModal() { const m = document.getElementById("pendingToPickedYellowModal"); m.classList.add("hidden"); m.classList.remove("flex"); }
+    function confirmPendingToPickedStatus() {
+      const box = state.boxes.find(b => b.boxNumber === state.pendingPickBoxNumber); if (!box) return;
+      box.boxStatus = "Picked"; saveBoxesToStorage(state.boxes); pushGasPost("updateBoxStatus", { boxNumber: box.boxNumber, boxStatus: "Picked" });
+      const reopen = state.pendingPickReopenInspect; closePendingToPickedModal(); renderAll();
+      if (reopen) openInspectBoxModal(box.boxNumber);
+      showBanner(`Box ${box.boxNumber} marked Picked.`, "success");
+    }
+
+    function openInspectBoxModal(bn) {
+      const box = state.boxes.find(b => b.boxNumber === bn); if (!box) return;
+      document.getElementById("inspectBoxTitle").textContent = box.boxNumber;
+      document.getElementById("inspectBoxSubtitle").textContent = `${box.vendorName} · ${box.boxChannel} · ${box.boxStatus}`;
+      document.getElementById("inspectBoxBody").innerHTML = (box.items || []).map(it => `<div class="flex justify-between py-2 px-3 rounded-lg bg-gray-50 border border-jumia-border text-xs"><span class="font-mono font-bold">${escapeHtml(it.sku)}</span><b>${it.qty}</b></div>`).join("");
+      document.getElementById("inspectBoxFooter").innerHTML = `
+        ${canCurrentUserDeleteBox() ? `<button onclick="promptSingleBoxDelete('${escapeHtml(bn)}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-700 border border-red-200 cursor-pointer">Delete Box</button>` : ""}
+        ${box.boxStatus !== "Picked" && canCurrentUserChangePendingToPicked() ? `<button onclick="toggleBoxStatus('${escapeHtml(bn)}','Picked',true)" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-yellow-400 border border-yellow-500 cursor-pointer">Mark Picked</button>` : ""}
+        ${box.boxStatus === "Picked" && canCurrentUserRevertPickedToPending() ? `<button onclick="toggleBoxStatus('${escapeHtml(bn)}','Pending',true)" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-100 border border-amber-300 cursor-pointer">Set Pending</button>` : ""}
+        <button onclick="closeInspectBoxModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-jumia-border cursor-pointer">Close</button>`;
+      const m = document.getElementById("inspectBoxModal"); m.classList.remove("hidden"); m.classList.add("flex");
+    }
+    function closeInspectBoxModal() { const m = document.getElementById("inspectBoxModal"); m.classList.add("hidden"); m.classList.remove("flex"); }
+
+    function promptSingleBoxDelete(bn) { if (requirePermission("delete_box", "delete box")) openDeleteBoxesTwoStepModal([bn]); }
+    function openDeleteBoxesTwoStepModal(override = null) {
+      const nums = Array.isArray(override) ? override : [...state.selectedBoxNumbers];
+      if (!nums.length) return;
+      state.pendingDeleteBoxNumbers = nums;
+      document.getElementById("deleteSelectedBoxesPreview").innerHTML = nums.map(n => `<div class="px-3 py-2 rounded-xl bg-gray-50 border border-jumia-border font-mono font-bold">${escapeHtml(n)}</div>`).join("");
+      document.getElementById("deleteFinalSummaryText").textContent = `Delete ${nums.length} box(es): ${nums.join(", ")}`;
+      backDeleteToStepOne();
+      const m = document.getElementById("deleteBoxTwoStepModal"); m.classList.remove("hidden"); m.classList.add("flex");
+    }
+    function closeDeleteBoxTwoStepModal() { const m = document.getElementById("deleteBoxTwoStepModal"); m.classList.add("hidden"); m.classList.remove("flex"); }
+    function backDeleteToStepOne() { document.getElementById("deleteStep1Panel").classList.remove("hidden"); document.getElementById("deleteStep2Panel").classList.add("hidden"); document.getElementById("deleteStep1Actions").classList.remove("hidden"); document.getElementById("deleteStep2Actions").classList.add("hidden"); document.getElementById("deleteConfirmCheckbox").checked = false; updateDeleteFinalButtonState(); }
+    function advanceDeleteToStepTwo() { document.getElementById("deleteStep1Panel").classList.add("hidden"); document.getElementById("deleteStep2Panel").classList.remove("hidden"); document.getElementById("deleteStep1Actions").classList.add("hidden"); document.getElementById("deleteStep2Actions").classList.remove("hidden"); }
+    function updateDeleteFinalButtonState() { document.getElementById("confirmPermanentDeleteBtn").disabled = !document.getElementById("deleteConfirmCheckbox").checked; }
+    function executeConfirmedBoxDeletion() {
+      const set = new Set(state.pendingDeleteBoxNumbers);
+      state.boxes = state.boxes.filter(b => !set.has(b.boxNumber));
+      state.selectedBoxNumbers = state.selectedBoxNumbers.filter(n => !set.has(n));
+      saveBoxesToStorage(state.boxes); pushGasPost("deleteBoxes", { boxNumbers: [...set] });
+      closeDeleteBoxTwoStepModal(); closeInspectBoxModal(); renderAll(); showBanner(`Deleted ${set.size} box(es).`, "success");
+    }
+
+    function openGasModal() { if (!isUserSignedIn()) return openSignInModal(); document.getElementById("gasUrlInput").value = state.gasUrl || ""; const m = document.getElementById("gasModal"); m.classList.remove("hidden"); m.classList.add("flex"); }
+    function closeGasModal() { const m = document.getElementById("gasModal"); m.classList.add("hidden"); m.classList.remove("flex"); }
+    function saveGasUrlAndSync() {
+      const url = document.getElementById("gasUrlInput").value.trim();
+      if (!url) { state.gasUrl = ""; localStorage.removeItem(STORAGE_KEYS.GAS_URL); closeGasModal(); return; }
+      if (!url.includes("script.google.com") || !url.endsWith("/exec")) { showBanner("URL must end with /exec.", "error"); return; }
+      state.gasUrl = url; localStorage.setItem(STORAGE_KEYS.GAS_URL, url); closeGasModal(); syncFromGas();
+    }
+
+    function buildGasDashboardUrl() {
+      const sep = state.gasUrl.includes("?") ? "&" : "?";
+      return `${state.gasUrl}${sep}action=dashboard&_t=${Date.now()}`;
+    }
+
+    async function testGasConnection() {
+      if (!isUserSignedIn()) return openSignInModal();
+      if (!state.gasUrl) return openGasModal();
+      const start = performance.now();
+      try {
+        const res = await fetch(buildGasDashboardUrl(), { method: "GET", credentials: "omit", cache: "no-store" });
+        const ms = Math.round(performance.now() - start);
+        const text = await res.text();
+        if (!res.ok) { showBanner(`GAS test failed: HTTP ${res.status} (${ms} ms).`, "error"); return; }
+        let data;
+        try { data = JSON.parse(text); } catch (_) { showBanner(`GAS returned non-JSON (HTTP ${res.status}, ${ms} ms) — likely login redirect or HTML.`, "error"); return; }
+        if (!data.ok) { showBanner(`GAS error: ${data.error || "ok:false"} (${ms} ms).`, "error"); return; }
+        showBanner(`GAS OK (${ms} ms) · Boxes in sheet: ${Array.isArray(data.boxes) ? data.boxes.length : 0} · Synced: ${data.syncedAt || "now"}`, "success");
+      } catch (err) {
+        const hint = window.location.protocol === "file:" ? "Opened as file://; try HTTPS (GitHub Pages/Netlify) or check AdBlock/Shields." : "Check AdBlock/Brave Shields, VPN, or CORS.";
+        showBanner(`GAS test failed (${err.name || "Error"}): ${err.message || "Failed to fetch"}. ${hint}`, "error");
+      }
+    }
+
+    async function syncFromGas() {
+      if (!requirePermission("sync_gas", "sync GAS")) return;
+      if (!state.gasUrl) return openGasModal();
+      try {
+        showBanner("Syncing live data from Google Apps Script...", "info");
+        const res = await fetch(buildGasDashboardUrl(), { method: "GET", credentials: "omit", cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); } catch (_) { throw new Error("Response is not valid JSON (possible auth redirect)"); }
+        if (!data || data.ok === false) throw new Error(data?.error || "GAS returned ok:false");
+        if (!Array.isArray(data.boxes)) throw new Error("Missing boxes array in response");
+        state.boxes = data.boxes.map(normalizeBoxRecord);
+        saveBoxesToStorage(state.boxes);
+        setDataSource("Live GAS Sheet");
+        document.getElementById("lastSyncedText").textContent = `Live GAS Sheet · Synced ${data.syncedAt || "now"}`;
+        renderAll();
+        showBanner(state.boxes.length ? `Synced ${state.boxes.length} boxes from Google Sheet.` : "Connected to Live Google Sheet! Sheet is empty.", "success");
+      } catch (err) {
+        const extra = err.message === "Failed to fetch" ? " (Browser blocked/CORS/AdBlock — test URL in new tab)" : "";
+        showBanner(`GAS sync notice: ${err.message}${extra}. Keeping local data.`, "error");
+      }
+    }
+
+    async function pushGasPost(action, payload) {
+      if (!state.gasUrl) return;
+      try { await fetch(state.gasUrl, { method: "POST", mode: "no-cors", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action, payload }) }); } catch (_) {}
+    }
+
+    function openAccessModal() { if (!isUserSignedIn()) return openSignInModal(); const can = isCurrentUserAdmin(); document.getElementById("soleAdminRoleAssignmentPanel").classList.toggle("hidden", !can); document.getElementById("accessReadOnlyNotice").classList.toggle("hidden", can); document.getElementById("saveAccessRulesBtn").classList.toggle("hidden", !can); renderAccessRulesList(); const m = document.getElementById("accessModal"); m.classList.remove("hidden"); m.classList.add("flex"); }
+    function closeAccessModal() { const m = document.getElementById("accessModal"); m.classList.add("hidden"); m.classList.remove("flex"); }
+    function renderAccessRulesList() {
+      const can = isCurrentUserAdmin();
+      document.getElementById("accessRulesList").innerHTML = state.accessRules.map((r, i) => `<div class="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 border border-jumia-border text-xs"><div><b>${escapeHtml(r.email)}</b> · ${escapeHtml(r.role)} (${escapeHtml(r.channel)})</div>${can && normalizeEmail(r.email) !== normalizeEmail(SOLE_ADMIN_EMAIL) ? `<button onclick="removeGrantUser(${i})" class="text-red-600 font-bold cursor-pointer">Remove</button>` : ""}</div>`).join("");
+    }
+    function addGrantUser() {
+      const email = normalizeEmail(document.getElementById("grantEmailInput").value);
+      if (!isJumiaEmail(email)) return showBanner("Must be @jumia.com.", "error");
+      state.accessRules = state.accessRules.filter(r => normalizeEmail(r.email) !== email);
+      state.accessRules.push({ email, role: document.getElementById("grantRoleSelect").value, channel: document.getElementById("grantChannelSelect").value, canPick: document.getElementById("grantCanPickInput").checked, canRevertToPending: false, canDelete: document.getElementById("grantCanDeleteInput").checked });
+      document.getElementById("grantEmailInput").value = ""; renderAccessRulesList();
+    }
+    function removeGrantUser(i) { state.accessRules.splice(i, 1); renderAccessRulesList(); }
+    function saveAccessRules() { saveAccessRulesToStorage(); state.accessRules = loadAccessRules(); updateAuthUI(); renderAll(); closeAccessModal(); showBanner("Saved access rules.", "success"); }
+
+    function openSchemaModal() { if (!isUserSignedIn()) return openSignInModal(); const m = document.getElementById("schemaModal"); m.classList.remove("hidden"); m.classList.add("flex"); }
+    function closeSchemaModal() { const m = document.getElementById("schemaModal"); m.classList.add("hidden"); m.classList.remove("flex"); }
+    function loadSampleData() { if (!requirePermission("create_box", "load sample")) return; state.boxes = SAMPLE_STARTER_BOXES.map(normalizeBoxRecord); saveBoxesToStorage(state.boxes); setDataSource("Sample / Local"); renderAll(); }
+    function resetAllLocalData() { if (!requirePermission("create_box", "reset")) return; state.boxes = []; state.selectedBoxNumbers = []; saveBoxesToStorage([]); setDataSource("Empty / Cleared"); renderAll(); }
+    function downloadCsv(fn, rows) { const blob = new Blob([rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv;charset=utf-8;" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; a.click(); }
+    function exportBoxesCsv() { downloadCsv("boxes.csv", [["Box","PO","Batch","Vendor","Channel","Reason","Qty","Status","Created","By"], ...getScopedBoxes().map(b => [b.boxNumber,b.poNumber,b.batchId,b.vendorName,b.boxChannel,b.rejectionReason,b.totalRejectedQty,b.boxStatus,b.createdAt,b.createdByEmail||b.createdBy])]); }
+    function exportSkusCsv() { const rows = [["Box","PO","Batch","SKU","Qty","Reason","Channel","Status"]]; getScopedBoxes().forEach(b => (b.items||[]).forEach(it => rows.push([b.boxNumber,b.poNumber,b.batchId,it.sku,it.qty,b.rejectionReason,b.boxChannel,b.boxStatus]))); downloadCsv("skus.csv", rows); }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("reasonFilter").innerHTML = `<option value="ALL">All Reasons</option>` + REJECTION_REASONS.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+      state.accessRules = loadAccessRules(); state.boxes = loadBoxesFromStorage();
+      state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
+      state.dataSource = localStorage.getItem(STORAGE_KEYS.DATA_SOURCE) || "Sample / Local";
+      const saved = normalizeEmail(localStorage.getItem(STORAGE_KEYS.SIGNED_IN_EMAIL) || "");
+      if (saved && isJumiaEmail(saved) && state.accessRules.some(r => normalizeEmail(r.email) === saved)) state.signedInEmail = saved;
+      setDataSource(state.dataSource); updateAuthUI(); if (isUserSignedIn()) renderAll();
+    });
+  </script>
+</body>
+</html>
