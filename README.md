@@ -164,9 +164,9 @@
             id="headerSupabaseConfigBtn"
             type="button"
             onclick="openSupabaseModal()"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-300 hover:bg-amber-100 transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-950 border border-amber-400 hover:bg-amber-200 transition cursor-pointer"
           >
-            <span>Supabase Config</span>
+            <span>⚙ Supabase Config</span>
           </button>
 
           <button
@@ -216,6 +216,7 @@
       <div class="bg-gray-50 border border-jumia-border rounded-xl p-4 mb-6 text-left text-xs text-gray-600 space-y-1.5">
         <div class="font-semibold text-gray-800">Sole Admin Account:</div>
         <div>Email: <span class="font-mono font-semibold text-jumia-orangeDark">moustafa.hesham@jumia.com</span></div>
+        <div>Supabase Status: <span id="gateSupabaseStatus" class="font-mono font-semibold text-amber-700">Not configured</span></div>
         <div>New boxes always start as <span class="font-semibold text-amber-700">Pending</span> and can be updated to <span class="font-semibold text-emerald-700">Picked</span> or deleted by authorized users.</div>
       </div>
 
@@ -231,9 +232,9 @@
         <button
           type="button"
           onclick="openSupabaseModal()"
-          class="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs transition cursor-pointer"
+          class="w-full py-2.5 px-4 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-bold text-xs transition cursor-pointer"
         >
-          Supabase Config (Connect Project URL &amp; anon key)
+          ⚙ Supabase Config (Connect Project URL &amp; anon key)
         </button>
       </div>
     </div>
@@ -255,9 +256,9 @@
         <button
           type="button"
           onclick="openSupabaseModal()"
-          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-300 hover:bg-amber-100 transition cursor-pointer"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-950 border border-amber-400 hover:bg-amber-200 transition cursor-pointer"
         >
-          Supabase Config
+          ⚙ Supabase Config
         </button>
         <button
           type="button"
@@ -823,7 +824,7 @@
   </div>
 
   <script>
-    // Optional hardcoded defaults (can also be configured via Supabase Config modal or URL query params)
+    // GitHub Pages team config: set url & anonKey here so all browsers connect automatically
     const SUPABASE_CONFIG = {
       url: "",
       anonKey: ""
@@ -889,6 +890,17 @@
     function isSupabaseConfigured() {
       const { url, anonKey } = getSupabaseCredentials();
       return Boolean(url && anonKey && /^https:\/\/.+\.supabase\.co$/i.test(url));
+    }
+
+    function updateSupabaseStatusIndicators() {
+      const configured = isSupabaseConfigured();
+      const gateStatus = document.getElementById("gateSupabaseStatus");
+      if (gateStatus) {
+        gateStatus.textContent = configured ? "Configured" : "Not configured";
+        gateStatus.className = configured
+          ? "font-mono font-semibold text-emerald-700"
+          : "font-mono font-semibold text-amber-700";
+      }
     }
 
     async function sbRequest(path, options = {}) {
@@ -1083,6 +1095,7 @@
     }
 
     function updateAuthUI() {
+      updateSupabaseStatusIndicators();
       const gateView = document.getElementById("authGateView");
       const mainView = document.getElementById("dashboardMainView");
       const chip = document.getElementById("signedInUserChip");
@@ -1191,6 +1204,7 @@
       state.supabaseAnonKey = anonKey;
       localStorage.setItem(STORAGE_KEYS.SUPABASE_URL, url);
       localStorage.setItem(STORAGE_KEYS.SUPABASE_KEY, anonKey);
+      updateSupabaseStatusIndicators();
       closeSupabaseModal();
       await syncFromSupabase();
     }
