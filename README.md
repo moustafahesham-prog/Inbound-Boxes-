@@ -806,11 +806,10 @@
 
   <script>
     // Optional hardcoded defaults (can also be configured via Supabase Config modal or URL query params)
-    const SUPABASE_CONFIG = {
-      url: "",
-      anonKey: ""
-    };
-
+const SUPABASE_CONFIG = {
+  url: "https://YOUR_PROJECT_REF.supabase.co",
+  anonKey: "YOUR_SUPABASE_ANON_KEY"
+};
     const REJECTION_REASONS = [
       "Wrong Photo", "Wrong Size", "Missing", "Dirty", "alarm",
       "Torn", "Without Photo", "Wrong Item", "Not Found", "Damage",
