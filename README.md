@@ -161,9 +161,10 @@
           </button>
 
           <button
+            id="headerSupabaseConfigBtn"
             type="button"
             onclick="openSupabaseModal()"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-jumia-border hover:bg-gray-50 transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-300 hover:bg-amber-100 transition cursor-pointer"
           >
             <span>Supabase Config</span>
           </button>
@@ -218,13 +219,23 @@
         <div>New boxes always start as <span class="font-semibold text-amber-700">Pending</span> and can be updated to <span class="font-semibold text-emerald-700">Picked</span> or deleted by authorized users.</div>
       </div>
 
-      <button
-        type="button"
-        onclick="openSignInModal()"
-        class="w-full py-3 px-4 rounded-xl bg-jumia-orange hover:bg-jumia-orangeDark text-white font-bold text-sm shadow-soft transition cursor-pointer"
-      >
-        Sign In with @jumia.com Account
-      </button>
+      <div class="space-y-2.5">
+        <button
+          type="button"
+          onclick="openSignInModal()"
+          class="w-full py-3 px-4 rounded-xl bg-jumia-orange hover:bg-jumia-orangeDark text-white font-bold text-sm shadow-soft transition cursor-pointer"
+        >
+          Sign In with @jumia.com Account
+        </button>
+
+        <button
+          type="button"
+          onclick="openSupabaseModal()"
+          class="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs transition cursor-pointer"
+        >
+          Supabase Config (Connect Project URL &amp; anon key)
+        </button>
+      </div>
     </div>
   </section>
 
@@ -241,6 +252,13 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="openSupabaseModal()"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-950 border border-amber-300 hover:bg-amber-100 transition cursor-pointer"
+        >
+          Supabase Config
+        </button>
         <button
           type="button"
           onclick="syncFromSupabase()"
@@ -806,10 +824,11 @@
 
   <script>
     // Optional hardcoded defaults (can also be configured via Supabase Config modal or URL query params)
-const SUPABASE_CONFIG = {
-  url: "https://YOUR_PROJECT_REF.supabase.co",
-  anonKey: "YOUR_SUPABASE_ANON_KEY"
-};
+    const SUPABASE_CONFIG = {
+      url: "",
+      anonKey: ""
+    };
+
     const REJECTION_REASONS = [
       "Wrong Photo", "Wrong Size", "Missing", "Dirty", "alarm",
       "Torn", "Without Photo", "Wrong Item", "Not Found", "Damage",
